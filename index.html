@@ -572,6 +572,111 @@ footer{border-top:2px solid var(--fg)}
   .pill{font-size:9px;letter-spacing:.02em;padding:8px 12px;white-space:nowrap;max-width:100%}
 }
 
+/* =====================================================================
+   Hero line as built-up stainless steel letters: brushed metal face,
+   dark side "returns" extruded down-right, a slow light sweep
+   ===================================================================== */
+.hero h1.steel-h{
+  max-width:none;font-weight:900;letter-spacing:-.015em;line-height:1.04;
+  font-size:clamp(46px,9.2vw,118px);isolation:isolate;padding-bottom:.12em;
+}
+.steel-line{display:block}
+.steel{
+  --ret1:#6c6c66;--ret2:#2c2c29;
+  position:relative;display:inline-block;color:transparent;
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.035) 1px 3px),
+    linear-gradient(105deg,#8e8e88 0%,#f6f6f1 16%,#b3b3ad 30%,#ecece6 44%,#85857f 58%,#fbfbf7 72%,#a3a39d 86%,#d9d9d3 100%);
+  background-size:100% 100%,260% 100%;
+  background-position:0 0,0% 0;
+  -webkit-background-clip:text;background-clip:text;
+  animation:steelShine 7s cubic-bezier(.45,0,.2,1) calc(1.2s + var(--i)*.12s) infinite;
+}
+/* the side "return": stacked shadows on a copy of the word sitting behind the face */
+.steel::before{
+  content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:var(--ret1);
+  text-shadow:
+    .006em .009em 0 #74746e,.012em .018em 0 #6a6a64,.018em .027em 0 #5f5f5a,
+    .024em .036em 0 #55554f,.030em .045em 0 #4a4a46,.036em .054em 0 #40403c,
+    .042em .063em 0 #373734,.048em .072em 0 #30302d,.054em .081em 0 var(--ret2),
+    .06em .09em 0 var(--ret2),
+    .09em .15em .14em rgba(10,10,10,.28);
+  animation:steelBuild .9s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--i)*.09s) both;
+}
+.steel-lime{
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.1) 0 1px,rgba(0,0,0,.03) 1px 3px),
+    linear-gradient(105deg,#c3ea00 0%,#f1ffb0 16%,#d8ff29 32%,#efffa0 46%,#b9df00 60%,#f6ffc6 74%,#cdf51c 88%,#e4ff66 100%);
+  background-size:100% 100%,260% 100%;
+  -webkit-background-clip:text;background-clip:text;
+}
+.steel-lime::before{
+  color:#6f8f00;
+  text-shadow:
+    .006em .009em 0 #7a9c00,.012em .018em 0 #6f8f00,.018em .027em 0 #658200,
+    .024em .036em 0 #5a7400,.030em .045em 0 #4f6600,.036em .054em 0 #445800,
+    .042em .063em 0 #3a4b00,.048em .072em 0 #313f00,.054em .081em 0 #283400,
+    .06em .09em 0 #222c00,
+    .09em .15em .14em rgba(10,10,10,.28);
+}
+@keyframes steelShine{0%,55%{background-position:0 0,0% 0}85%,100%{background-position:0 0,100% 0}}
+@keyframes steelBuild{from{text-shadow:0 0 0 transparent;opacity:.0}40%{opacity:1}}
+@media(max-width:768px){
+  .hero h1.steel-h{font-size:clamp(44px,13.5vw,76px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .steel,.steel::before{animation:none}
+}
+
+/* =====================================================================
+   Plans: swipeable carousel on mobile
+   ===================================================================== */
+.plan-dots{display:none}
+@media(max-width:768px){
+  .plans{
+    display:flex!important;gap:12px;position:relative;
+    width:100vw;margin:36px 0 0 calc(50% - 50vw);
+    padding:24px calc((100vw - min(76vw,340px)) / 2) 30px;
+    overflow-x:auto;overflow-y:visible;
+    scroll-snap-type:x mandatory;scroll-behavior:smooth;
+    overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;perspective:1100px;
+  }
+  .plans::-webkit-scrollbar{display:none}
+  .plans .plan,.plans .plan.reveal{
+    --p:0;--s:0;
+    flex:0 0 min(76vw,340px);height:auto;
+    scroll-snap-align:center;scroll-snap-stop:always;
+    opacity:calc(1 - var(--p) * .45);
+    scale:calc(1 - var(--p) * .07);
+    rotate:y calc(var(--s) * var(--p) * -9deg);
+    transform:none;transform-origin:50% 50%;
+    transition:transform .15s,box-shadow .2s;
+    will-change:scale,opacity,rotate;
+  }
+  .plans .plan.is-active{box-shadow:6px 6px 0 var(--lime)}
+  .plans.in-view .plan{animation:planIn .8s cubic-bezier(.2,.8,.2,1) calc(var(--k,0) * .09s) backwards}
+  @keyframes planIn{from{translate:90px 0;opacity:0}}
+  .plan-dots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+  .plan-dots button{
+    width:10px;height:10px;padding:0;border:2px solid var(--fg);background:transparent;cursor:pointer;
+    transition:width .35s cubic-bezier(.2,.8,.2,1),background-color .25s;
+  }
+  .plan-dots button.on{width:30px;background:var(--lime)}
+  .plan-hint{
+    font-family:var(--f-pixel);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+    margin-left:10px;display:inline-flex;align-items:center;gap:6px;transition:opacity .4s;
+  }
+  .plan-hint i{font-style:normal;display:inline-block;animation:hintNudge 1.4s ease-in-out infinite}
+  .plan-dots.used .plan-hint{opacity:0}
+  @keyframes hintNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+}
+@media(max-width:768px) and (prefers-reduced-motion:reduce){
+  .plans{scroll-behavior:auto}
+  .plans .plan,.plans .plan.reveal{rotate:none;scale:none}
+  .plans.in-view .plan,.plan-hint i{animation:none}
+}
+
 </style>
 </head>
 <body>
@@ -603,7 +708,11 @@ footer{border-top:2px solid var(--fg)}
 <section class="hero">
   <div class="wrap">
     <div class="pill reveal"><span class="dot"></span> Available for projects — Q3 slots open</div>
-    <h1 class="reveal d1">From idea to<br><span class="ital accent">influence</span><span class="ghost">we grow</span><span class="ghost">brands</span>that convert.</h1>
+    <h1 class="steel-h reveal d1" aria-label="Apni reach ka jugaar lagao">
+      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="apni" style="--i:0">apni</span> <span class="steel" data-t="reach" style="--i:1">reach</span></span>
+      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="ka" style="--i:2">ka</span> <span class="steel steel-lime" data-t="jugaar" style="--i:3">jugaar</span></span>
+      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="lagao" style="--i:4">lagao</span></span>
+    </h1>
     <p class="sub reveal d2">Creative campaigns, sharp content, and influencer marketing that actually moves numbers. No fluff. No vanity metrics. Just jugaar that works.</p>
     <div class="hero-actions reveal d3">
       <a href="https://wa.me/923100056684" target="_blank" class="btn btn-primary">Start a project →</a>
@@ -1445,6 +1554,79 @@ footer{border-top:2px solid var(--fg)}
       </div>`).join('');
   }
 
+  // ---- Plans: mobile swipe carousel ----
+  function initPlanCarousel(){
+    const track = document.getElementById('plansGrid');
+    if (!track) return;
+    const mq = window.matchMedia('(max-width:768px)');
+    const cards = () => [...track.querySelectorAll('.plan')];
+    cards().forEach((c, i) => c.style.setProperty('--k', i));
+
+    let dots = document.querySelector('.plan-dots');
+    if (!dots){
+      dots = document.createElement('div');
+      dots.className = 'plan-dots';
+      track.after(dots);
+    }
+    dots.innerHTML = cards().map((c, i) =>
+      `<button type="button" aria-label="Show plan ${i + 1}"></button>`).join('') +
+      '<span class="plan-hint">Swipe <i>→</i></span>';
+    const dotBtns = [...dots.querySelectorAll('button')];
+
+    const centerOn = (card, smooth) => {
+      const left = card.offsetLeft - (track.clientWidth - card.offsetWidth) / 2;
+      track.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
+    };
+
+    let raf = 0;
+    function update(){
+      raf = 0;
+      const list = cards();
+      if (!mq.matches){
+        list.forEach(c => { c.style.removeProperty('--p'); c.style.removeProperty('--s'); c.classList.remove('is-active'); });
+        return;
+      }
+      const r = track.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      let best = 0, bestD = Infinity;
+      list.forEach((c, i) => {
+        const b = c.getBoundingClientRect();
+        const d = (b.left + b.width / 2 - cx) / (b.width + 12);
+        const p = Math.min(Math.abs(d), 1);
+        c.style.setProperty('--p', p.toFixed(3));
+        c.style.setProperty('--s', d < 0 ? -1 : 1);
+        if (Math.abs(d) < bestD){ bestD = Math.abs(d); best = i; }
+      });
+      list.forEach((c, i) => c.classList.toggle('is-active', i === best));
+      dotBtns.forEach((b, i) => {
+        b.classList.toggle('on', i === best);
+        b.setAttribute('aria-current', i === best ? 'true' : 'false');
+      });
+    }
+    const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+
+    track.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    mq.addEventListener('change', () => {
+      if (mq.matches){ const f = cards().find(c => c.classList.contains('feat')) || cards()[0]; if (f) centerOn(f, false); }
+      queue();
+    });
+    dotBtns.forEach((b, i) => b.addEventListener('click', () => { dots.classList.add('used'); centerOn(cards()[i], true); }));
+    ['pointerdown', 'touchstart', 'wheel'].forEach(ev =>
+      track.addEventListener(ev, () => dots.classList.add('used'), { passive: true, once: true }));
+
+    // open on the featured plan, then play the slide-in once the section is on screen
+    if (mq.matches){
+      const f = cards().find(c => c.classList.contains('feat')) || cards()[0];
+      if (f) centerOn(f, false);
+    }
+    update();
+    const seen = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting){ track.classList.add('in-view'); seen.disconnect(); } });
+    }, { threshold: .25 });
+    seen.observe(track);
+  }
+
   function renderSite(data){
     applyBrandLinks(data.brand);
     renderHero(data.hero);
@@ -1453,6 +1635,7 @@ footer{border-top:2px solid var(--fg)}
     renderGrowth(data.growth);
     renderProjects(data.projects);
     renderPlans(data.plans);
+    initPlanCarousel();
     renderCommunityCard('commInf', data.community.influencers, false);
     renderCommunityCard('commClub', data.community.club, true);
     renderPodium(data.leaderboard);
