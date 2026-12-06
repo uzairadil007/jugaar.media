@@ -657,7 +657,7 @@ footer{border-top:2px solid var(--fg)}
   .plans .plan.is-active{box-shadow:6px 6px 0 var(--lime)}
   .plans.in-view .plan{animation:planIn .8s cubic-bezier(.2,.8,.2,1) calc(var(--k,0) * .09s) backwards}
   @keyframes planIn{from{translate:90px 0;opacity:0}}
-  .plan-dots{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+  .plan-dots{display:flex;align-items:center;justify-content:center;gap:8px;width:max-content;margin:4px auto 0;position:relative}
   .plan-dots button{
     width:10px;height:10px;padding:0;border:2px solid var(--fg);background:transparent;cursor:pointer;
     transition:width .35s cubic-bezier(.2,.8,.2,1),background-color .25s;
@@ -665,7 +665,8 @@ footer{border-top:2px solid var(--fg)}
   .plan-dots button.on{width:30px;background:var(--lime)}
   .plan-hint{
     font-family:var(--f-pixel);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
-    margin-left:10px;display:inline-flex;align-items:center;gap:6px;transition:opacity .4s;
+    position:absolute;left:100%;top:50%;transform:translateY(-50%);white-space:nowrap;
+    margin-left:14px;display:inline-flex;align-items:center;gap:6px;transition:opacity .4s;pointer-events:none;
   }
   .plan-hint i{font-style:normal;display:inline-block;animation:hintNudge 1.4s ease-in-out infinite}
   .plan-dots.used .plan-hint{opacity:0}
