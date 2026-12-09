@@ -573,59 +573,131 @@ footer{border-top:2px solid var(--fg)}
 }
 
 /* =====================================================================
-   Hero line as built-up stainless steel letters: brushed metal face,
-   dark side "returns" extruded down-right, a slow light sweep
+   Retro print / 90s desktop layer: paper grain, halftone serif,
+   pixel drop caps with dither spray, Win98-style dialog, pixel cursor
    ===================================================================== */
-.hero h1.steel-h{
-  max-width:none;font-weight:900;letter-spacing:-.015em;line-height:1.04;
-  font-size:clamp(46px,9.2vw,118px);isolation:isolate;padding-bottom:.12em;
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-.steel-line{display:block}
-.steel{
-  --ret1:#6c6c66;--ret2:#2c2c29;
-  position:relative;display:inline-block;color:transparent;
-  background:
-    repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.035) 1px 3px),
-    linear-gradient(105deg,#8e8e88 0%,#f6f6f1 16%,#b3b3ad 30%,#ecece6 44%,#85857f 58%,#fbfbf7 72%,#a3a39d 86%,#d9d9d3 100%);
-  background-size:100% 100%,260% 100%;
-  background-position:0 0,0% 0;
-  -webkit-background-clip:text;background-clip:text;
-  animation:steelShine 7s cubic-bezier(.45,0,.2,1) calc(1.2s + var(--i)*.12s) infinite;
+@media (pointer:fine){
+  html{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2012%2019%22%20width%3D%2224%22%20height%3D%2238%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23d8ff29%22%20d%3D%22M1%202h1v1h-1zM1%203h1v1h-1zM2%203h1v1h-1zM1%204h1v1h-1zM2%204h1v1h-1zM3%204h1v1h-1zM1%205h1v1h-1zM2%205h1v1h-1zM3%205h1v1h-1zM4%205h1v1h-1zM1%206h1v1h-1zM2%206h1v1h-1zM3%206h1v1h-1zM4%206h1v1h-1zM5%206h1v1h-1zM1%207h1v1h-1zM2%207h1v1h-1zM3%207h1v1h-1zM4%207h1v1h-1zM5%207h1v1h-1zM6%207h1v1h-1zM1%208h1v1h-1zM2%208h1v1h-1zM3%208h1v1h-1zM4%208h1v1h-1zM5%208h1v1h-1zM6%208h1v1h-1zM7%208h1v1h-1zM1%209h1v1h-1zM2%209h1v1h-1zM3%209h1v1h-1zM4%209h1v1h-1zM5%209h1v1h-1zM6%209h1v1h-1zM7%209h1v1h-1zM8%209h1v1h-1zM1%2010h1v1h-1zM2%2010h1v1h-1zM3%2010h1v1h-1zM4%2010h1v1h-1zM5%2010h1v1h-1zM6%2010h1v1h-1zM7%2010h1v1h-1zM8%2010h1v1h-1zM9%2010h1v1h-1zM1%2011h1v1h-1zM2%2011h1v1h-1zM3%2011h1v1h-1zM4%2011h1v1h-1zM5%2011h1v1h-1zM6%2011h1v1h-1zM1%2012h1v1h-1zM2%2012h1v1h-1zM3%2012h1v1h-1zM5%2012h1v1h-1zM6%2012h1v1h-1zM1%2013h1v1h-1zM2%2013h1v1h-1zM5%2013h1v1h-1zM6%2013h1v1h-1zM1%2014h1v1h-1zM6%2014h1v1h-1zM7%2014h1v1h-1zM6%2015h1v1h-1zM7%2015h1v1h-1zM7%2016h1v1h-1zM8%2016h1v1h-1zM7%2017h1v1h-1zM8%2017h1v1h-1z%22/%3E%3Cpath%20fill%3D%22%230a0a0a%22%20d%3D%22M0%200h1v1h-1zM0%201h1v1h-1zM1%201h1v1h-1zM0%202h1v1h-1zM2%202h1v1h-1zM0%203h1v1h-1zM3%203h1v1h-1zM0%204h1v1h-1zM4%204h1v1h-1zM0%205h1v1h-1zM5%205h1v1h-1zM0%206h1v1h-1zM6%206h1v1h-1zM0%207h1v1h-1zM7%207h1v1h-1zM0%208h1v1h-1zM8%208h1v1h-1zM0%209h1v1h-1zM9%209h1v1h-1zM0%2010h1v1h-1zM10%2010h1v1h-1zM0%2011h1v1h-1zM7%2011h1v1h-1zM8%2011h1v1h-1zM9%2011h1v1h-1zM10%2011h1v1h-1zM11%2011h1v1h-1zM0%2012h1v1h-1zM4%2012h1v1h-1zM7%2012h1v1h-1zM0%2013h1v1h-1zM3%2013h1v1h-1zM4%2013h1v1h-1zM7%2013h1v1h-1zM0%2014h1v1h-1zM2%2014h1v1h-1zM5%2014h1v1h-1zM8%2014h1v1h-1zM0%2015h1v1h-1zM1%2015h1v1h-1zM5%2015h1v1h-1zM8%2015h1v1h-1zM0%2016h1v1h-1zM6%2016h1v1h-1zM9%2016h1v1h-1zM6%2017h1v1h-1zM9%2017h1v1h-1zM7%2018h1v1h-1zM8%2018h1v1h-1z%22/%3E%3C/svg%3E") 0 0,auto}
 }
-/* the side "return": stacked shadows on a copy of the word sitting behind the face */
-.steel::before{
-  content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;color:var(--ret1);
-  text-shadow:
-    .006em .009em 0 #74746e,.012em .018em 0 #6a6a64,.018em .027em 0 #5f5f5a,
-    .024em .036em 0 #55554f,.030em .045em 0 #4a4a46,.036em .054em 0 #40403c,
-    .042em .063em 0 #373734,.048em .072em 0 #30302d,.054em .081em 0 var(--ret2),
-    .06em .09em 0 var(--ret2),
-    .09em .15em .14em rgba(10,10,10,.28);
-  animation:steelBuild .9s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--i)*.09s) both;
-}
-.steel-lime{
-  background:
-    repeating-linear-gradient(90deg,rgba(255,255,255,.1) 0 1px,rgba(0,0,0,.03) 1px 3px),
-    linear-gradient(105deg,#c3ea00 0%,#f1ffb0 16%,#d8ff29 32%,#efffa0 46%,#b9df00 60%,#f6ffc6 74%,#cdf51c 88%,#e4ff66 100%);
-  background-size:100% 100%,260% 100%;
+/* halftone ink: dots punched out of the letters, like the print poster */
+.sec-title,.sec-title .accent{
+  -webkit-text-fill-color:transparent;
+  background:radial-gradient(circle,rgba(255,255,255,.32) .6px,transparent 1.15px) 0 0/3.6px 3.6px,currentColor;
   -webkit-background-clip:text;background-clip:text;
 }
-.steel-lime::before{
-  color:#6f8f00;
-  text-shadow:
-    .006em .009em 0 #7a9c00,.012em .018em 0 #6f8f00,.018em .027em 0 #658200,
-    .024em .036em 0 #5a7400,.030em .045em 0 #4f6600,.036em .054em 0 #445800,
-    .042em .063em 0 #3a4b00,.048em .072em 0 #313f00,.054em .081em 0 #283400,
-    .06em .09em 0 #222c00,
-    .09em .15em .14em rgba(10,10,10,.28);
+
+.hero.retro{padding-bottom:110px}
+.hero.retro .wrap{position:relative}
+.hero h1.rh{
+  max-width:none;margin:0;
+  font-family:"Times New Roman",Times,"Liberation Serif",Georgia,serif;
+  font-weight:400;font-style:normal;letter-spacing:-.025em;line-height:.98;
+  font-size:clamp(54px,10.4vw,150px);
 }
-@keyframes steelShine{0%,55%{background-position:0 0,0% 0}85%,100%{background-position:0 0,100% 0}}
-@keyframes steelBuild{from{text-shadow:0 0 0 transparent;opacity:.0}40%{opacity:1}}
+.rh-line{display:block;white-space:nowrap}
+.ht{
+  color:var(--fg);-webkit-text-fill-color:transparent;
+  background:radial-gradient(circle,rgba(255,255,255,.38) .8px,transparent 1.5px) 0 0/4.4px 4.4px,var(--fg);
+  -webkit-background-clip:text;background-clip:text;
+}
+.ht-lime{
+  background:radial-gradient(circle,rgba(10,10,10,.16) .8px,transparent 1.5px) 0 0/4.4px 4.4px,var(--accent-ink);
+  -webkit-background-clip:text;background-clip:text;
+}
+/* pixel drop caps */
+.px-cap{
+  position:relative;display:inline-block;isolation:isolate;
+  font-family:var(--f-pixel);font-weight:700;font-size:1.06em;line-height:.8;
+  letter-spacing:0;margin-right:.03em;vertical-align:-.02em;
+}
+.px-cap > b{
+  position:relative;z-index:1;font-weight:700;color:var(--fg);-webkit-text-fill-color:currentColor;
+  background:radial-gradient(circle,rgba(255,255,255,.3) .8px,transparent 1.5px) 0 0/4.4px 4.4px;
+}
+.px-cap.lime > b{color:var(--lime);text-shadow:.045em .045em 0 var(--fg)}
+.px-cap canvas{display:block;position:absolute!important;left:0;image-rendering:pixelated;image-rendering:crisp-edges;position:relative;z-index:1}
+.px-cap.drawn{font-size:inherit;line-height:0;vertical-align:baseline;margin-right:.05em}
+.px-cap.drawn > b{display:none}
+/* dither "spray" that bleeds out of the pixel letters */
+.spray::after{
+  content:"";position:absolute;z-index:0;left:-14%;right:-22%;top:38%;bottom:-26%;
+  background:
+    radial-gradient(circle,var(--spray,#0a0a0a) 1.1px,transparent 1.6px) 0 0/5px 5px,
+    radial-gradient(circle,var(--spray,#0a0a0a) .9px,transparent 1.4px) 2.5px 2.5px/7px 7px;
+  -webkit-mask:radial-gradient(ellipse 55% 50% at 62% 58%,#000 0 18%,rgba(0,0,0,.45) 42%,transparent 72%);
+          mask:radial-gradient(ellipse 55% 50% at 62% 58%,#000 0 18%,rgba(0,0,0,.45) 42%,transparent 72%);
+  opacity:.75;
+}
+.px-cap.lime{--spray:#b9df00}
+.px-cap.ink{--spray:#0a0a0a}
+.px-cap.ink::after{opacity:.4}
+/* mascot standing in for the last "o", like the logo in the poster */
+.rh-mascot{
+  display:inline-block;height:.62em;width:auto;margin-left:.04em;vertical-align:-.03em;
+  image-rendering:pixelated;filter:drop-shadow(.03em .03em 0 rgba(10,10,10,.85));
+  animation:mascotBob 3.2s steps(4,end) infinite;
+}
+@keyframes mascotBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-.05em)}}
+
+/* Win98-style "New Message" dialog (replaces the pill) */
+.win{
+  width:330px;max-width:100%;background:#ebebe4;color:var(--fg);text-align:left;
+  border:2px solid;border-color:#ffffff #0a0a0a #0a0a0a #ffffff;
+  box-shadow:inset -2px -2px 0 #9a9a92,inset 2px 2px 0 #f7f7f2,6px 6px 0 rgba(10,10,10,.18);
+  font-family:var(--f-sans);font-size:14px;
+}
+.win-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:3px;padding:4px 4px 4px 8px;
+  background:linear-gradient(90deg,#0a0a0a,#5f7d00);color:#fff;font-weight:700;font-size:13px;
+}
+.win-bar span{display:flex;align-items:center;gap:7px}
+.win-bar span::before{content:"";width:9px;height:9px;background:var(--lime);box-shadow:inset 0 0 0 1.5px #0a0a0a}
+.win-x,.win-ok{
+  background:#ebebe4;color:var(--fg);cursor:pointer;font:700 12px/1 var(--f-sans);
+  border:2px solid;border-color:#ffffff #0a0a0a #0a0a0a #ffffff;box-shadow:inset -1px -1px 0 #9a9a92;
+}
+.win-x{width:22px;height:20px;display:grid;place-items:center;font-size:14px;padding:0}
+.win-x:active,.win-ok:active{border-color:#0a0a0a #ffffff #ffffff #0a0a0a;box-shadow:inset 1px 1px 0 #9a9a92}
+.win-body{display:flex;gap:14px;align-items:center;padding:16px 18px 10px}
+.win-ico{width:44px;height:auto;image-rendering:pixelated;flex:none}
+.win-msg{margin:0;font-size:15px;line-height:1.35;font-weight:500;text-transform:uppercase;letter-spacing:.01em}
+.win-foot{display:flex;justify-content:center;padding:6px 0 14px}
+.win-ok{display:inline-block;min-width:96px;padding:7px 18px;text-align:center;outline:1px dotted transparent;outline-offset:-5px}
+.win-ok:hover{outline-color:#0a0a0a}
+.win.closing{animation:winClose .28s steps(3,end) forwards}
+@keyframes winClose{to{transform:scale(.6);opacity:0}}
+.win-pop{animation:winPop .5s steps(4,end) .9s backwards}
+@keyframes winPop{from{transform:scale(.4);opacity:0}}
+
+/* big pixel cursor, clicking at the headline */
+.px-cursor{position:absolute;display:block;width:clamp(64px,7vw,104px);pointer-events:none;animation:cursorClick 2.6s steps(1,end) infinite}
+.px-cursor svg{max-width:none;width:100%;height:auto;display:block;position:relative;z-index:1}
+.px-cursor.spray::after{--spray:#b9df00;left:-10%;right:-50%;top:55%;bottom:-40%;opacity:.9}
+@keyframes cursorClick{0%,78%{transform:translate(0,0)}80%,86%{transform:translate(-3px,-3px)}88%,100%{transform:translate(0,0)}}
+
+.retro-side{position:absolute;right:24px;top:-20px;display:flex;flex-direction:column;align-items:flex-end;gap:30px}
+.hero h1.rh{position:relative}
+.hero.retro .px-cursor{right:12%;top:52%;font-size:16px}
+.hero.retro p.sub{max-width:520px}
+@media(max-width:1024px){
+  .retro-side{position:static;align-items:center;margin-top:44px}
+  .hero.retro .px-cursor{right:2%;top:58%;width:clamp(44px,11vw,74px)}
+}
 @media(max-width:768px){
-  .hero h1.steel-h{font-size:clamp(44px,13.5vw,76px)}
+  .hero.retro{padding-bottom:56px}
+  .hero h1.rh{font-size:clamp(46px,14.6vw,96px);line-height:1}
+  .ht{background-size:3.4px 3.4px,auto}
+  .win{width:300px;font-size:13px}
+  .win-msg{font-size:13px}
+  .hero.retro .px-cursor{right:-2px;top:64%}
 }
 @media (prefers-reduced-motion:reduce){
-  .steel,.steel::before{animation:none}
+  .rh-mascot,.px-cursor,.win-pop{animation:none}
 }
 
 /* =====================================================================
@@ -706,18 +778,25 @@ footer{border-top:2px solid var(--fg)}
 <div id="top"></div>
 
 <!-- HERO -->
-<section class="hero">
+<section class="hero retro">
   <div class="wrap">
-    <div class="pill reveal"><span class="dot"></span> Available for projects — Q3 slots open</div>
-    <h1 class="steel-h reveal d1" aria-label="Apni reach ka jugaar lagao">
-      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="apni" style="--i:0">apni</span> <span class="steel" data-t="reach" style="--i:1">reach</span></span>
-      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="ka" style="--i:2">ka</span> <span class="steel steel-lime" data-t="jugaar" style="--i:3">jugaar</span></span>
-      <span class="steel-line" aria-hidden="true"><span class="steel" data-t="lagao" style="--i:4">lagao</span></span>
+    <h1 class="rh reveal d1" aria-label="Apni reach ka jugaar lagao">
+      <span class="rh-line" aria-hidden="true"><span class="px-cap ink spray" data-l="A"><b>A</b></span><span class="ht">pni reach</span></span>
+      <span class="rh-line" aria-hidden="true"><span class="px-cap lime spray" data-l="K"><b>K</b></span><span class="ht">a </span><span class="ht ht-lime">jugaar</span></span>
+      <span class="rh-line" aria-hidden="true"><span class="ht">laga</span><img class="rh-mascot" src="/jugaar-mascot.png" alt=""></span>
+    <span class="px-cursor spray" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 19" shape-rendering="crispEdges"><path fill="#d8ff29" d="M1 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM1 11h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM1 13h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM1 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1z"/><path fill="#0a0a0a" d="M0 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1zM0 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1zM0 7h1v1h-1zM7 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM0 10h1v1h-1zM10 10h1v1h-1zM0 11h1v1h-1zM7 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM10 11h1v1h-1zM11 11h1v1h-1zM0 12h1v1h-1zM4 12h1v1h-1zM7 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM0 14h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM8 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM5 15h1v1h-1zM8 15h1v1h-1zM0 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM6 17h1v1h-1zM9 17h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1z"/></svg></span>
     </h1>
     <p class="sub reveal d2">Creative campaigns, sharp content, and influencer marketing that actually moves numbers. No fluff. No vanity metrics. Just jugaar that works.</p>
     <div class="hero-actions reveal d3">
       <a href="https://wa.me/923100056684" target="_blank" class="btn btn-primary">Start a project →</a>
       <a href="#work" class="btn btn-ghost">See our work</a>
+    </div>
+    <div class="retro-side reveal d2">
+        <aside class="win win-pop" aria-label="New message">
+          <div class="win-bar"><span>New Message</span><button type="button" class="win-x" aria-label="Close">×</button></div>
+          <div class="win-body"><img class="win-ico" src="/jugaar-mascot.png" alt="" width="44" height="28"><p class="win-msg">Available for projects — 10 slots open</p></div>
+          <div class="win-foot"><a class="win-ok" href="https://wa.me/923100056684?text=Hi%20Jugaar%2C%20I%27d%20like%20to%20book%20a%20slot" target="_blank">OK</a></div>
+        </aside>
     </div>
   </div>
 </section>
@@ -1466,8 +1545,12 @@ footer{border-top:2px solid var(--fg)}
   }
 
   function renderHero(hero){
-    const pillEl = document.querySelector('.pill');
-    if (pillEl) pillEl.innerHTML = '<span class="dot"></span> ' + hero.pill;
+    document.querySelectorAll('.win-msg').forEach(el => { el.textContent = hero.pill; });
+    document.querySelectorAll('.win-x').forEach(btn => btn.addEventListener('click', () => {
+      const w = btn.closest('.win');
+      w.classList.add('closing');
+      w.addEventListener('animationend', () => { w.style.visibility = 'hidden'; }, { once: true });
+    }));
     const subEl = document.querySelector('.hero p.sub');
     if (subEl) subEl.textContent = hero.sub;
   }
@@ -1627,6 +1710,38 @@ footer{border-top:2px solid var(--fg)}
     }, { threshold: .25 });
     seen.observe(track);
   }
+
+  // ---- Pixelated serif drop caps (drawn small, scaled up with hard pixels) ----
+  function pixelCaps(){
+    document.querySelectorAll('.px-cap[data-l]').forEach(el => {
+      const L = el.dataset.l, lime = el.classList.contains('lime');
+      const H = 26, pad = 2, base = Math.round(H * .8) + pad;
+      const font = `700 ${H}px "Times New Roman", Times, "Liberation Serif", serif`;
+      const probe = document.createElement('canvas').getContext('2d');
+      probe.font = font;
+      const w = Math.ceil(probe.measureText(L).width) + pad * 2, h = H + pad * 2;
+      const c1 = document.createElement('canvas'); c1.width = w; c1.height = h;
+      const g1 = c1.getContext('2d'); g1.font = font; g1.fillStyle = '#000'; g1.fillText(L, pad, base);
+      const a = g1.getImageData(0, 0, w, h).data;
+      const sh = lime ? 1 : 0;
+      const c = document.createElement('canvas'); c.width = w + sh; c.height = h + sh;
+      const g = c.getContext('2d');
+      const on = (x, y) => a[(y * w + x) * 4 + 3] > 115;
+      const paint = (dx, dy, col) => { g.fillStyle = col;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (on(x, y)) g.fillRect(x + dx, y + dy, 1, 1); };
+      if (lime){ paint(1, 1, '#0a0a0a'); paint(0, 0, '#d8ff29'); } else paint(0, 0, '#0a0a0a');
+      const k = 1.14; // drop caps sit a little bigger than the serif
+      // keep the cap out of the line box so line spacing stays tight
+      el.style.width = (c.width / H * k) + 'em';
+      el.style.height = '.7em';
+      c.style.height = (c.height / H * k) + 'em';
+      c.style.width = 'auto';
+      c.style.bottom = (-(c.height - base) / H * k) + 'em';
+      el.appendChild(c);
+      el.classList.add('drawn');
+    });
+  }
+  pixelCaps();
 
   function renderSite(data){
     applyBrandLinks(data.brand);
