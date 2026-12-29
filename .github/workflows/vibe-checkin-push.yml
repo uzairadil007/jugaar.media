@@ -2,7 +2,8 @@ name: vibe check-in push
 
 on:
   schedule:
-    # every 5 min, all day, so check-in times changed in Supreme Leader → Settings are always covered
+    # GitHub starts these only every few hours. The first one after midnight stays on duty and checks every 5 min,
+    # then hands over to a new run (last step) until the day's last sign-out reminder has gone out.
     - cron: '*/5 * * * *'
   workflow_dispatch:
     inputs:
@@ -13,21 +14,29 @@ on:
 
 permissions:
   contents: read
+  actions: write   # to start the next run
 
 concurrency:
-  group: vibe-checkin-push
+  # tests get their own lane, so they don't wait for the run on duty
+  group: vibe-checkin-push${{ inputs.test_va && '-test' || '' }}
   cancel-in-progress: false
 
 jobs:
   remind:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 350
     env:
       TZ: Asia/Karachi
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save --no-package-lock --no-audit --no-fund firebase-admin@12.7.0
-      - run: node scripts/vibe-push.mjs
+      - id: push
+        run: node scripts/vibe-push.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           TEST_VA: ${{ inputs.test_va }}
+          LOOP_MIN: '330'
+      - if: steps.push.outputs.again == 'true'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/vibe-checkin-push.yml/dispatches" -f ref="$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
