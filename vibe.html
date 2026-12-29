@@ -1241,6 +1241,7 @@ const PASSCODES = { rimsha:'@rimsha3#', amna:'@amna9(', noor:'@noor4$' };
 // reply check-ins: each time in VAS[].checkins opens CHECKIN_EARLY min before and counts as on time until CHECKIN_GRACE min after
 let CHECKIN_EARLY = 45;
 let CHECKIN_GRACE = 15;
+const SIGNOUT_AGAIN = 30;    // minutes after shift end when the sign-out reminder is repeated
 const CHECK_TASKS = [{id:'dms',label:'DMs'},{id:'cmts',label:'Comments'}];  // per account: all DMs replied, comments on latest post replied
 const checkKeys = () => PLATFORMS.flatMap(p=>accountsFor(p).flatMap(a=>CHECK_TASKS.map(t=>[p,a,t.id].join('|'))));
 let CHECK_TOTAL = checkKeys().length;
@@ -1525,25 +1526,38 @@ function pushNote(vaId){
 if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',ev=>{
   if(ev.data && ev.data.type==='vibe-open-checkin') openFromNotification(ev.data.vaId, ev.data.n);
 });
+// sign-out reminder: null | 'due' (shift ended) | 'overdue' (SIGNOUT_AGAIN min later), only while still signed in
+function signOutState(va, dk){
+  const e=getEntry(va.id,dk), over=va.shiftEnd==null?-1:minOf(new Date())-va.shiftEnd*60;
+  if(!e.signIn||e.signOut||over<0) return null;
+  return over>=SIGNOUT_AGAIN?'overdue':'due';
+}
+function notifySignOut(va, state){
+  showNote(state==='due'?'Time to sign out':'You\'re still signed in', {
+    body:`${va.name}, your shift ended at ${fmtMin(va.shiftEnd*60)}. Open vibe and tap Sign out.`,
+    tag:'vibe-out-'+va.id, renotify:true, requireInteraction:true }, va.id);
+}
 const ckNotified=new Set();
+// true the first time a reminder comes up on this device
+function firstTime(k){
+  let seen=ckNotified.has(k); try{ seen=seen||localStorage.getItem(k)==='1'; localStorage.setItem(k,'1'); }catch(err){}
+  ckNotified.add(k); return !seen;
+}
 let ckSig='';
 function checkinReminders(){
-  const dk=todayKey(); let due=0, sig='';
+  const dk=todayKey(); let due=0, outDue=0, sig='';
   VAS.forEach(va=>{
-    const slots=checkinSlots(va,dk); sig+=slots.map(s=>s.state).join(',')+';';
-    if(!remindOn(va.id)) return;
-    const e=getEntry(va.id,dk);
+    const slots=checkinSlots(va,dk); out=signOutState(va,dk), e=getEntry(va.id,dk); sig+=slots.map(s=>s.state).join(',')+'/'+(out||'')+';';
+    if(!remindOn(va.id)||e.leave) return;
+    if(out){ outDue++; if(firstTime(`vibe_nt_${va.id}_${dk}_out_${out}`)) notifySignOut(va,out); }
     slots.forEach(s=>{
       if(s.state!=='open'&&s.state!=='overdue') return;
       due++;
       if(!e.signIn||e.signOut) return;   // only ping while on shift
-      const k=`vibe_nt_${va.id}_${dk}_${s.n}_${s.state}`;
-      let seen=ckNotified.has(k); try{ seen=seen||localStorage.getItem(k)==='1'; localStorage.setItem(k,'1'); }catch(err){}
-      ckNotified.add(k);
-      if(!seen) notifyCheckin(va,s);
+      if(firstTime(`vibe_nt_${va.id}_${dk}_${s.n}_${s.state}`)) notifyCheckin(va,s);
     });
   });
-  document.title=due?`(${due}) Check-in due · vibe.`:'vibe.';
+  document.title=outDue?'Sign out · vibe.':due?`(${due}) Check-in due · vibe.`:'vibe.';
   // a check-in just opened or went overdue: refresh the view, unless someone is typing in it
   if(ckSig && sig!==ckSig){
     const a=document.activeElement;
@@ -1658,7 +1672,7 @@ function openTimeEditor(vaId, dk){
   $('teCancel').onclick=close;
   save.onclick=()=>{
     const iso=t=>t?at(t).toISOString():null;
-    writeEntry(who.value,day.value,{signIn:iso(inI.value),signOut:iso(outI.value),editedByAdmin:true,editedAt:new Date().toISOString()});
+    writeEntry(who.value,day.value,{signIn:iso(inI.value),signOut:iso(outI.value),...(inI.value?{leave:null}:{}),editedByAdmin:true,editedAt:new Date().toISOString()});
     dashDate=day.value>=todayKey()?null:day.value;
     close();
   };
@@ -1672,6 +1686,35 @@ function openConfirm({title,msg,ok,danger},onOk){
     <div class="mdl-actions"><button class="btn ghost" id="cfNo">Cancel</button><button class="btn ${danger?'danger':'lime'}" id="cfYes">${ok}</button></div>`);
   box.querySelector('#cfNo').onclick=close;
   box.querySelector('#cfYes').onclick=()=>{ close(); onOk(); };
+}
+// ---------- leave: a day off, so a blank day always means a missed sign-in. entry.leave = {by,at} ----------
+// people can mark their own last LOG_BACK_DAYS days while nothing is signed in; an admin can mark any unsubmitted day
+function canMarkLeave(vaId, dk){
+  const e=getEntry(vaId,dk);
+  if(e.leave||e.submitted||dk>todayKey()) return false;
+  return adminMode || (isUnlocked(vaId) && !e.signIn && dk>=shiftDay(todayKey(),-LOG_BACK_DAYS));
+}
+const canUndoLeave=(vaId,dk)=>!!getEntry(vaId,dk).leave && (adminMode || (isUnlocked(vaId) && dk>=shiftDay(todayKey(),-LOG_BACK_DAYS)));
+function leaveButton(vaId, dk, cls){
+  if(canUndoLeave(vaId,dk)) return `<button class="${cls}" data-unleave="${vaId}|${dk}">Undo leave</button>`;
+  return canMarkLeave(vaId,dk) ? `<button class="${cls}" data-leave="${vaId}|${dk}">Leave</button>` : '';
+}
+function markLeave(vaId, dk){
+  if(!canMarkLeave(vaId,dk)) return;
+  const va=VAS.find(v=>v.id===vaId), e=getEntry(vaId,dk);
+  openConfirm({
+    title:'Mark as leave?',
+    msg:`${esc(va.name)} · ${dayLabel(dk)} will show as a day off${e.signIn?', and the sign-in and sign-out times saved for it will be removed':''}.`,
+    ok:'Mark leave', danger:!!e.signIn
+  }, ()=>{
+    const at=new Date().toISOString(); edDraft=null;
+    writeEntry(vaId,dk,{leave:{by:adminMode?'admin':vaId,at},signIn:null,signOut:null,...(adminMode?{editedByAdmin:true,editedAt:at}:{})});
+    toast('Marked as leave');
+  });
+}
+function undoLeave(vaId, dk){
+  if(!canUndoLeave(vaId,dk)) return;
+  edDraft=null; writeEntry(vaId,dk,{leave:null}); toast('Leave removed');
 }
 function unsubmitDay(vaId, dk){
   if(!adminMode) return;
@@ -1690,6 +1733,10 @@ document.addEventListener('click',ev=>{
   if(b){ const [id,dt]=b.dataset.editTime.split('|'); openTimeEditor(id,dt); return; }
   const u=ev.target.closest('[data-unsub]');
   if(u){ const [id,dt]=u.dataset.unsub.split('|'); unsubmitDay(id,dt); return; }
+  const lv=ev.target.closest('[data-leave]');
+  if(lv){ const [id,dt]=lv.dataset.leave.split('|'); markLeave(id,dt); return; }
+  const ul=ev.target.closest('[data-unleave]');
+  if(ul){ const [id,dt]=ul.dataset.unleave.split('|'); undoLeave(id,dt); return; }
   const c=ev.target.closest('[data-ck-open]');
   if(c && !c.disabled){ const [id,dt,n]=c.dataset.ckOpen.split('|'); openCheckin(id,dt,Number(n)); return; }
   const r=ev.target.closest('[data-remind]');
@@ -2004,6 +2051,7 @@ function renderDashboard(app){
     if(live){ status=`${sup?'Supervising':'Working'} · ${hm}`; dot='on'; }
     else if(e.signIn&&e.signOut){ status=`Signed out · ${hm}`; dot='done'; }
     else if(e.signIn){ status=`No sign-out · signed in ${fmt24(e.signIn)}`; dot='warn'; }
+    else if(e.leave) status='On leave';
     else if(isToday&&va.shiftStart!=null&&minOf(now)<va.shiftStart*60) status=`Starts ${fmtMin(va.shiftStart*60)}`;
     else status='Not signed in';
     const slots=va.checkins?checkinSlots(va,dk):[];
@@ -2030,7 +2078,7 @@ function renderDashboard(app){
         ${sup?'':`<div class="db-tags">${e.submitted?'<span class="tag ok">Submitted</span>':''}${e.verifiedByNoor?'<span class="tag verified">Verified</span>':''}
           ${adminMode&&e.submitted&&!e.verifiedByNoor?`<button class="ed" data-vfy="${va.id}">✓ Verify</button>`:''}
           ${adminMode&&e.submitted?`<button class="ed danger" data-unsub="${va.id}|${dk}">↺ Unsubmit</button>`:''}</div>`}
-        <div class="db-acts">${adminMode?`<button class="ed" data-edit-time="${va.id}|${dk}">✎ Times</button>`:''}<button class="db-link" data-go="${va.id}">Open ${esc(va.name)}'s page →</button></div>
+        <div class="db-acts">${adminMode?`<button class="ed" data-edit-time="${va.id}|${dk}">✎ Times</button>${leaveButton(va.id,dk,'ed')}`:''}<button class="db-link" data-go="${va.id}">Open ${esc(va.name)}'s page →</button></div>
       </div>`:''}`;
     row.querySelector('.db-rb').onclick=()=>{ expanded[va.id]=!expanded[va.id]; render(); };
     list.appendChild(row);
@@ -2186,11 +2234,12 @@ function renderSupervisionPage(app, noor){
   // her own shift
   const shift=document.createElement('section'); shift.className='va-shift'; shift.setAttribute('aria-label','Your shift');
   shift.innerHTML=`
-    <div class="va-sh-top"><span><i class="db-dot ${live?'on':ne.signIn?'done':''}"></i>${live?'On shift':ne.signIn?'Shift done':'Not signed in'}</span><span>${ne.signIn?`${fmt24(ne.signIn)} → ${ne.signOut?fmt24(ne.signOut):'now'}`:''}</span></div>
+    <div class="va-sh-top"><span><i class="db-dot ${live?'on':ne.signIn?'done':''}"></i>${live?'On shift':ne.signIn?'Shift done':ne.leave?'On leave':'Not signed in'}</span><span>${ne.signIn?`${fmt24(ne.signIn)} → ${ne.signOut?fmt24(ne.signOut):'now'}`:''}</span></div>
     <span class="va-clock live-hms" data-live="${live?1:0}" data-signin="${ne.signIn||''}">${fmtHMS(ms)}</span>
     <div class="va-btns">
-      ${!ne.signIn?'<button class="va-btn in" data-a="in">Sign in</button>':''}
+      ${!ne.signIn&&!ne.leave?'<button class="va-btn in" data-a="in">Sign in</button>':''}
       ${live?'<button class="va-btn out" data-a="out">Sign out</button>':''}
+      ${!ne.signIn?leaveButton(noor.id,today,'va-btn ghost'):''}
       ${adminMode?`<button class="va-btn ghost" data-edit-time="${noor.id}|${today}">✎ Times</button>`:''}
     </div>`;
   wrap.appendChild(shift);
@@ -2230,7 +2279,7 @@ function renderSupervisionPage(app, noor){
   team.innerHTML=`<div class="db-sh"><h2>Team today</h2></div><div class="db-list">${staff.map(va=>{
     const e=getEntry(va.id,today), t=totals(e), on=!!e.signIn&&!e.signOut, slots=checkinSlots(va,today);
     const m=e.signIn?((e.signOut?new Date(e.signOut):now)-new Date(e.signIn)):0;
-    const status=on?`Working · <span class="live-hm" data-signin="${e.signIn}">${fmtHM(m)} h</span>`:e.signIn?`Signed out · ${fmtHM(m)} h`:nowMin<va.shiftStart*60?`Starts ${fmtMin(va.shiftStart*60)}`:'Not signed in';
+    const status=on?`Working · <span class="live-hm" data-signin="${e.signIn}">${fmtHM(m)} h</span>`:e.signIn?`Signed out · ${fmtHM(m)} h`:e.leave?'On leave':nowMin<va.shiftStart*60?`Starts ${fmtMin(va.shiftStart*60)}`:'Not signed in';
     return `<div class="db-row"><div class="db-rb nt">
       <span class="db-av" aria-hidden="true">${esc(va.name[0])}</span>
       <span class="db-who"><b>${esc(va.name)}</b><span><i class="db-dot ${on?'on':e.signIn?'done':''}"></i>${status}</span></span>
@@ -2241,11 +2290,11 @@ function renderSupervisionPage(app, noor){
 
   // last 7 days (folded): her hours + each VA's status
   const days=[...Array(7)].map((_,i)=>shiftDay(today,-i)), open=!!histOpen[noor.id];
-  const tagFor=e=>e.verifiedByNoor?'<span class="tag verified">Verified</span>':e.submitted?'<span class="tag ok">To verify</span>':e.signIn?'<span class="tag off">Open</span>':'<span class="db-mut">—</span>';
+  const tagFor=e=>e.verifiedByNoor?'<span class="tag verified">Verified</span>':e.submitted?'<span class="tag ok">To verify</span>':e.signIn?'<span class="tag off">Open</span>':e.leave?'<span class="tag">Leave</span>':'<span class="db-mut">—</span>';
   const hist=document.createElement('section'); hist.className='db-plat'+(open?' open':'');
   hist.innerHTML=`<button class="db-pb" aria-expanded="${open}"><b>Last 7 days</b><svg class="db-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     ${open?`<div class="va-hist">${days.map(dt=>{ const he=getEntry(noor.id,dt);
-      return `<div class="va-h nh-row"><b class="va-hd">${dayLabel(dt)}</b><span>${he.signIn?hoursBetween(he.signIn,he.signOut||(dt===today?new Date().toISOString():null)).toFixed(1)+' h':'—'}</span>
+      return `<div class="va-h nh-row"><b class="va-hd">${dayLabel(dt)}</b><span>${he.signIn?hoursBetween(he.signIn,he.signOut||(dt===today?new Date().toISOString():null)).toFixed(1)+' h':he.leave?'Leave':'—'}</span>
         ${staff.map(v=>`<span class="nh">${esc(v.name)} ${tagFor(getEntry(v.id,dt))}</span>`).join('')}
         ${adminMode?`<span class="acts"><button class="ed" data-edit-time="${noor.id}|${dt}">✎</button></span>`:''}</div>`; }).join('')}</div>`:''}`;
   wrap.appendChild(hist);
@@ -2265,7 +2314,7 @@ function renderVaPage(app, vaId){
   const d = getViewDate(vaId), isToday = d === today, now = new Date(), nowMin = minOf(now);
   const tooOld = !adminMode && d < localKey(back);
   const e = getEntry(vaId, d), t = totals(e);
-  const locked = (e.submitted && !adminMode) || tooOld;
+  const locked = (e.submitted && !adminMode) || tooOld || !!e.leave;
   const live = isToday && !!e.signIn && !e.signOut;
   const ms = e.signIn ? ((e.signOut?new Date(e.signOut):(live?now:new Date(e.signIn))) - new Date(e.signIn)) : 0;
   const [yy,mm,dd] = d.split('-').map(Number);
@@ -2297,6 +2346,7 @@ function renderVaPage(app, vaId){
   if(live){ statusText = 'On shift'; dot = 'on'; }
   else if(e.signIn && e.signOut){ statusText = 'Shift done'; dot = 'done'; }
   else if(e.signIn){ statusText = 'No sign-out'; dot = 'warn'; }
+  else if(e.leave) statusText = 'On leave';
   else statusText = isToday ? (nowMin < start ? `Shift starts ${fmtMin(start)}` : 'Not signed in') : 'Not signed in';
   const cur = live ? nowMin : e.signOut ? minOf(new Date(e.signOut)) : e.signIn ? minOf(new Date(e.signIn)) : start;
   const pos = m => Math.max(0, Math.min(100, (m-start)/(end-start)*100));
@@ -2314,8 +2364,9 @@ function renderVaPage(app, vaId){
     </div>
     ${flags.length?`<p class="va-flag">${flags.join(' · ')}</p>`:''}
     <div class="va-btns">
-      ${isToday&&!e.signIn?'<button class="va-btn in" data-a="in">Sign in</button>':''}
+      ${isToday&&!e.signIn&&!e.leave?'<button class="va-btn in" data-a="in">Sign in</button>':''}
       ${live?'<button class="va-btn out" data-a="out">Sign out</button>':''}
+      ${!e.signIn?leaveButton(vaId,d,'va-btn ghost'):''}
       ${adminMode?`<button class="va-btn ghost" data-edit-time="${vaId}|${d}">✎ Times</button>`:''}
     </div>`;
   wrap.appendChild(shift);
@@ -2335,8 +2386,8 @@ function renderVaPage(app, vaId){
   const ck = document.createElement('section'); ck.className = 'va-card';
   ck.innerHTML = `
     <div class="va-ck-h"><b>Check-ins</b><span class="ck-btns">${canTest?'<button class="ed" id="ckTest">Test</button>':''}<button class="ed ${ckOn?'on':''}" data-remind="${vaId}">${ckOn?'🔔 Reminders on':'🔕 Reminders off'}</button></span></div>
-    <div class="ck-slots mini">${slotTiles(va,d,true)}</div>
-    ${ckOn?`<p class="ck-hint">${pushNote(vaId)}</p>`:''}`;
+    ${e.leave?'<p class="ck-hint">On leave — no check-ins needed.</p>':`<div class="ck-slots mini">${slotTiles(va,d,true)}</div>`}
+    ${ckOn?`<p class="ck-hint">Includes a sign-out reminder at ${fmtMin(end)}. ${pushNote(vaId)}</p>`:''}`;
   wrap.appendChild(ck);
   const ckTest = ck.querySelector('#ckTest');
   if(ckTest) ckTest.onclick = ()=>showNote('vibe test',{body:`Notifications work on this device, ${va.name}.`,tag:'vibe-test-'+vaId},vaId);
@@ -2370,7 +2421,8 @@ function renderVaPage(app, vaId){
 
   // submit bar
   let msg, warn = false;
-  if(tooOld && !e.submitted) msg = `Older than ${LOG_BACK_DAYS} days — ask an admin to log this day.`;
+  if(e.leave) msg = 'On leave — nothing to submit';
+  else if(tooOld && !e.submitted) msg = `Older than ${LOG_BACK_DAYS} days — ask an admin to log this day.`;
   else if(e.submitted && e.verifiedByNoor) msg = 'Submitted · verified ✓';
   else if(e.submitted) msg = adminMode ? 'Submitted · god mode can still edit' : 'Submitted · waiting for Noor';
   else if(isToday && nowMin < end) msg = 'Submit when your shift ends';
@@ -2389,7 +2441,7 @@ function renderVaPage(app, vaId){
   hist.innerHTML = `<button class="db-pb" aria-expanded="${open}"><b>Last 7 days</b><svg class="db-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     ${open?`<div class="va-hist">${days.map(dt=>{ const he=getEntry(vaId,dt), ht=totals(he), hh=hoursBetween(he.signIn,he.signOut);
       return `<div class="va-h${dt===d?' cur':''}"><button class="va-hd" data-day="${dt}">${dayLabel(dt)}</button>
-        <span>${he.signIn?hh.toFixed(1)+' h':'—'}</span><span>${ht.appts} appt · ${ht.dms} DMs</span><span>${checkinCell(va,dt)}</span>
+        <span>${he.signIn?hh.toFixed(1)+' h':he.leave?'Leave':'—'}</span><span>${ht.appts} appt · ${ht.dms} DMs</span><span>${checkinCell(va,dt)}</span>
         <span>${he.submitted?(he.verifiedByNoor?'<span class="tag verified">Verified</span>':'<span class="tag ok">Submitted</span>'):(he.signIn?'<span class="tag off">Open</span>':'')}</span>
         ${adminMode?`<span class="acts"><button class="ed" data-edit-time="${vaId}|${dt}">✎</button>${he.submitted?`<button class="ed danger" data-unsub="${vaId}|${dt}">↺</button>`:''}</span>`:''}</div>`; }).join('')}</div>`:''}`;
   wrap.appendChild(hist);
@@ -2514,7 +2566,7 @@ function slAttention(){
   VAS.forEach(va=>{
     const e=getEntry(va.id,today);
     if(va.shiftStart!=null){
-      if(!e.signIn && nowMin>va.shiftStart*60+5 && nowMin<va.shiftEnd*60) out.push({va,dk:today,kind:'late',act:'in',title:`${va.name} hasn't signed in`,meta:`Shift started ${fmtMin(va.shiftStart*60)}`});
+      if(!e.signIn && !e.leave && nowMin>va.shiftStart*60+5 && nowMin<va.shiftEnd*60) out.push({va,dk:today,kind:'late',act:'in',title:`${va.name} hasn't signed in`,meta:`Shift started ${fmtMin(va.shiftStart*60)}`});
       if(e.signIn && !e.signOut && nowMin>va.shiftEnd*60+15) out.push({va,dk:today,kind:'late',act:'out',title:`${va.name} is still clocked in`,meta:`Shift ended ${fmtMin(va.shiftEnd*60)}`});
     }
     if(e.signIn) checkinSlots(va,today).filter(s=>s.state==='overdue').forEach(s=>out.push({va,dk:today,kind:'late',title:`${va.name} — check-in ${s.n} is overdue`,meta:`Was due ${fmtMin(s.due)}`}));
@@ -2550,13 +2602,13 @@ function slLive(app, att){
     const e=getEntry(va.id,today), t=totals(e), live=!!e.signIn&&!e.signOut, isVa=va.role==='va';
     const ms=e.signIn?((e.signOut?new Date(e.signOut):now)-new Date(e.signIn)):0;
     const slots=va.checkins?checkinSlots(va,today):[];
-    const status=live?(isVa?'working':'supervising'):e.signIn?'signed out':(va.shiftStart!=null&&minOf(now)<va.shiftStart*60?`starts ${fmtMin(va.shiftStart*60)}`:'not signed in');
+    const status=live?(isVa?'working':'supervising'):e.signIn?'signed out':e.leave?'on leave':(va.shiftStart!=null&&minOf(now)<va.shiftStart*60?`starts ${fmtMin(va.shiftStart*60)}`:'not signed in');
     return `<div class="va-card sl-p2">
       <div class="sl-p2h"><span class="db-av" aria-hidden="true">${esc(va.name[0])}</span><span class="db-who"><b>${esc(va.name)}</b><span>${esc(va.shiftLabel)}</span></span><i class="db-dot ${live?'on':e.signIn?'done':''}" aria-hidden="true"></i></div>
       <div class="sl-p2m"><b class="${live?'live-hm':''}" data-signin="${e.signIn||''}">${fmtHM(ms)} h</b><span>${status}</span></div>
       ${isVa?`<div class="sl-p2s"><span><b>${t.appts}</b><small>APPTS</small></span><span><b>${t.dms}</b><small>DMS</small></span><span class="db-pips" role="img" aria-label="Check-ins: ${slots.filter(s=>s.rec).length} of ${slots.length} done">${slots.map(s=>`<i class="s-${e.signIn||s.rec?s.state:'upcoming'}"></i>`).join('')}</span></div>`:''}
       <div class="sl-p2a">
-        ${!e.signIn?`<button class="ed" data-slin="${va.id}">Sign in now</button>`:''}
+        ${!e.signIn?`<button class="ed" data-slin="${va.id}">Sign in now</button>${leaveButton(va.id,today,'ed')}`:''}
         ${live?`<button class="ed" data-slout="${va.id}">Sign out now</button>`:''}
         ${isVa&&e.submitted&&!e.verifiedByNoor?`<button class="ed" data-slv="${va.id}|${today}">Verify</button>`:''}
         <button class="sl-pri" data-sled="${va.id}|${today}">Edit day</button>
@@ -2583,13 +2635,13 @@ function slEdit(app){
       <div><label>Date</label><input type="date" id="edDay" value="${d.dk}" max="${today}"></div>
       <div class="sl-nav"><button class="te-mini" id="edPrev" aria-label="Previous day">‹</button><button class="te-mini" id="edNext" aria-label="Next day" ${d.dk>=today?'disabled':''}>›</button></div>
     </div>
-    <p class="muted" style="margin:8px 0 0">${esc(va.shiftLabel)}${exists?'':' · nothing saved for this day yet'} <span class="sl-dirty" id="edDirty" ${d.dirty?'':'hidden'}>· unsaved changes</span></p>
+    <p class="muted" style="margin:8px 0 0">${esc(va.shiftLabel)}${exists?'':' · nothing saved for this day yet'}${cur.leave?' · <b>on leave</b>':''} <span class="sl-dirty" id="edDirty" ${d.dirty?'':'hidden'}>· unsaved changes</span></p>
 
     <div class="sl-sec">Times</div>
     <div class="sl-times">
       <div><label>Sign in</label><input type="time" id="edIn" value="${toT(d.signIn)}"></div>
       <div><label>Sign out</label><input type="time" id="edOut" value="${toT(d.signOut)}"></div>
-      <div class="sl-tq">${va.shiftStart!=null?'<button class="te-mini" id="edShift">Shift hours</button>':''}<button class="te-mini" id="edClrT">Clear</button></div>
+      <div class="sl-tq">${va.shiftStart!=null?'<button class="te-mini" id="edShift">Shift hours</button>':''}<button class="te-mini" id="edClrT">Clear</button>${leaveButton(d.vaId,d.dk,'te-mini')}</div>
     </div>
     <p class="te-sum" id="edSum" style="text-align:left"></p>
     ${isVa?`
@@ -2660,7 +2712,7 @@ function slEdit(app){
   }
   $('edReset').onclick=()=>{ edDraft=null; render(); };
   save.onclick=()=>{
-    const now=new Date().toISOString(), patch={signIn:d.signIn, signOut:d.signOut, editedByAdmin:true, editedAt:now};
+    const now=new Date().toISOString(), patch={signIn:d.signIn, signOut:d.signOut, ...(d.signIn?{leave:null}:{}), editedByAdmin:true, editedAt:now};
     if(isVa) Object.assign(patch,{ logs:d.logs.map(l=>({platform:l.platform,account:l.account,appts:Number(l.appts||0),dms:Number(l.dms||0)})),
       checkins:d.checkins, submitted:d.submitted, verifiedByNoor:d.verifiedByNoor, verifiedAt:d.verifiedByNoor?(cur.verifiedAt||now):null });
     edDraft=null; writeEntry(d.vaId,d.dk,patch); toast('Saved'); render();
@@ -2683,9 +2735,11 @@ function repStats(m, from, to){
   const ge=(id,dk)=>{ const e=m[entryKey(id,dk)]; return e?{logs:[],...e}:null; };
   const rows=[], daily=[];
   VAS.forEach(va=>{
-    const r={va, days:0, hours:0, appts:0, dms:0, ckDone:0, ckExp:0, ckOn:0, late:0, unsub:0, verified:0};
+    const r={va, days:0, leave:0, hours:0, appts:0, dms:0, ckDone:0, ckExp:0, ckOn:0, late:0, unsub:0, verified:0};
     days.forEach(dk=>{
-      const e=ge(va.id,dk); if(!e || !e.signIn) return;
+      const e=ge(va.id,dk);
+      if(e && e.leave && !e.signIn){ r.leave++; daily.push([dk, va.name, '', '', '', '', '', '', '', '', 'yes']); return; }
+      if(!e || !e.signIn) return;
       const t=totals(e), h=hoursBetween(e.signIn,e.signOut);
       r.days++; r.hours+=h; r.appts+=t.appts; r.dms+=t.dms;
       if(va.shiftStart!=null && minOf(new Date(e.signIn))>va.shiftStart*60+5) r.late++;
@@ -2693,7 +2747,7 @@ function repStats(m, from, to){
       if(va.checkins){ const s=checkinSlots(va,dk,e); r.ckExp+=s.length; r.ckDone+=s.filter(x=>x.rec).length; r.ckOn+=s.filter(x=>x.state==='done').length; ck=`${s.filter(x=>x.rec).length}/${s.length}`; }
       if(va.role==='va'){ if(!e.submitted) r.unsub++; if(e.verifiedByNoor) r.verified++; }
       daily.push([dk, va.name, fmt24(e.signIn), e.signOut?fmt24(e.signOut):'', h.toFixed(2), va.role==='va'?t.appts:'', va.role==='va'?t.dms:'', ck,
-        va.role==='va'?(e.submitted?'yes':'no'):'', va.role==='va'?(e.verifiedByNoor?'yes':'no'):'']);
+        va.role==='va'?(e.submitted?'yes':'no'):'', va.role==='va'?(e.verifiedByNoor?'yes':'no'):'', '']);
     });
     rows.push(r);
   });
@@ -2737,15 +2791,15 @@ function slReports(app){
       <div><b>${team.hours.toFixed(1)}</b><span>VA hours</span><small>${st.nDays} days</small></div>
       <div><b>${pc(team.ckDone,team.ckExp)}</b><span>Check-ins done</span><small>${pc(team.ckOn,team.ckExp)} on time</small></div>
     </div>
-    <div class="overflow"><table class="rtable sl-rep"><thead><tr><th>Person</th><th class="num">Days</th><th class="num">Hours</th><th class="num">Appts</th><th class="num">DMs</th><th class="num">Booked</th><th class="num">Check-ins</th><th class="num">On time</th><th class="num">Late in</th><th class="num">Not submitted</th><th class="num">Verified</th></tr></thead>
+    <div class="overflow"><table class="rtable sl-rep"><thead><tr><th>Person</th><th class="num">Days</th><th class="num">Leave</th><th class="num">Hours</th><th class="num">Appts</th><th class="num">DMs</th><th class="num">Booked</th><th class="num">Check-ins</th><th class="num">On time</th><th class="num">Late in</th><th class="num">Not submitted</th><th class="num">Verified</th></tr></thead>
     <tbody>${st.rows.map(r=>{ const v=r.va.role==='va';
-      return `<tr><td data-label="Person"><b>${esc(r.va.name)}</b></td><td class="num" data-label="Days">${r.days}</td><td class="num" data-label="Hours">${r.hours.toFixed(1)}</td>
+      return `<tr><td data-label="Person"><b>${esc(r.va.name)}</b></td><td class="num" data-label="Days">${r.days}</td><td class="num" data-label="Leave">${r.leave}</td><td class="num" data-label="Hours">${r.hours.toFixed(1)}</td>
         <td class="num" data-label="Appts">${v?r.appts:'—'}</td><td class="num" data-label="DMs">${v?r.dms:'—'}</td><td class="num" data-label="Booked">${v?pc(r.appts,r.dms):'—'}</td>
         <td class="num" data-label="Check-ins">${v?`${r.ckDone}/${r.ckExp}`:'—'}</td><td class="num" data-label="On time">${v?pc(r.ckOn,r.ckExp):'—'}</td>
         <td class="num" data-label="Late in">${r.va.shiftStart!=null?r.late:'—'}</td><td class="num" data-label="Not submitted">${v?r.unsub:'—'}</td><td class="num" data-label="Verified">${v?`${r.verified}/${r.days}`:'—'}</td></tr>`; }).join('')}</tbody></table></div>
     <div class="sl-foot"><button class="btn" id="rpCsv" ${st.daily.length?'':'disabled'}>⬇ Download CSV (${st.daily.length} days)</button><span class="muted">${st.nDays} days · ${dayShort(rep.from)} – ${dayShort(rep.to)}</span></div>`;
   card.querySelector('#rpCsv').onclick=()=>downloadCsv(`vibe-report-${rep.from}-to-${rep.to}.csv`,
-    [['Date','Person','Sign in','Sign out','Hours','Appointments','DMs','Check-ins','Submitted','Verified'], ...st.daily]);
+    [['Date','Person','Sign in','Sign out','Hours','Appointments','DMs','Check-ins','Submitted','Verified','Leave'], ...st.daily]);
 }
 
 // --- Settings: real login (the booking-page admin account), saved for everyone
@@ -2828,7 +2882,7 @@ document.addEventListener('click',ev=>{
   if(!adminMode) return;
   const now=()=>new Date().toISOString(), b=ev.target.closest('[data-sled],[data-slin],[data-slout],[data-slv]'); if(!b) return;
   if(b.dataset.sled){ const [id,dk]=b.dataset.sled.split('|'); slOpenDay(id,dk); }
-  else if(b.dataset.slin){ writeEntry(b.dataset.slin,todayKey(),{signIn:now(),editedByAdmin:true,editedAt:now()}); toast('Signed in'); }
+  else if(b.dataset.slin){ writeEntry(b.dataset.slin,todayKey(),{signIn:now(),leave:null,editedByAdmin:true,editedAt:now()}); toast('Signed in'); }
   else if(b.dataset.slout){ writeEntry(b.dataset.slout,todayKey(),{signOut:now(),editedByAdmin:true,editedAt:now()}); toast('Signed out'); }
   else if(b.dataset.slv){ const [id,dk]=b.dataset.slv.split('|'); writeEntry(id,dk,{verifiedByNoor:true,verifiedAt:now()}); toast('Verified'); }
 });

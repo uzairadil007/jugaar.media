@@ -17,13 +17,19 @@ const html = readFileSync(new URL('../vibe.html', import.meta.url), 'utf8');
 const VAS = Function('return ' + html.match(/const VAS = (\[[\s\S]*?\n\]);/)[1])();
 const num = name => Number(html.match(new RegExp(`(?:const|let) ${name} = (\\d+)`))[1]);
 let EARLY = num('CHECKIN_EARLY'), GRACE = num('CHECKIN_GRACE');
+const AGAIN = num('SIGNOUT_AGAIN');
 const SITE = 'https://' + readFileSync(new URL('../CNAME', import.meta.url), 'utf8').trim();
 
 admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
 const db = admin.firestore();
 
 const settings = (await db.collection('vibe_settings').doc('main').get()).data() || {};
-VAS.forEach(v => { const p = (settings.people || {})[v.id]; if (v.checkins && p && Array.isArray(p.checkins) && p.checkins.length) v.checkins = [...p.checkins].sort(); });
+VAS.forEach(v => {
+  const p = (settings.people || {})[v.id];
+  if (!v.checkins || !p) return;
+  if (Array.isArray(p.checkins) && p.checkins.length) v.checkins = [...p.checkins].sort();
+  if (Number.isFinite(p.shiftStart) && Number.isFinite(p.shiftEnd)) { v.shiftStart = p.shiftStart; v.shiftEnd = p.shiftEnd; }
+});
 if (Number.isFinite(settings.early)) EARLY = settings.early;
 if (Number.isFinite(settings.grace)) GRACE = settings.grace;
 
@@ -78,6 +84,20 @@ console.log(`${dk} ${fmtMin(nowMin)} (${process.env.TZ || 'UTC'})`);
 for (const va of VAS.filter(v => v.checkins)) {
   const e = (await db.collection('entries').doc(`${va.id}_${dk}`).get()).data() || {};
   if (!e.signIn || e.signOut) { console.log(`${va.name}: not on shift`); continue; }   // same rule as the in-page reminders
+  // shift over but still signed in: remind once at shift end and once more AGAIN minutes later
+  const over = nowMin - va.shiftEnd * 60;
+  if (over >= 0) {
+    const state = over >= AGAIN ? 'overdue' : 'due';
+    const mark = db.collection('pushSent').doc(`${va.id}_${dk}_out_${state}`);
+    if (!(await mark.get()).exists) {
+      const r = await send(va,
+        state === 'due' ? 'Time to sign out' : "You're still signed in",
+        `${va.name}, your shift ended at ${fmtMin(va.shiftEnd * 60)}. Open vibe and tap Sign out.`,
+        `vibe-out-${va.id}`);
+      console.log(`${va.name}: sign-out ${state} → ${r.ok}/${r.devices} devices`);
+      if (r.devices) await mark.set({ at: new Date().toISOString(), ...r });
+    }
+  }
   for (const [i, t] of va.checkins.entries()) {
     const n = i + 1, due = hmMin(t);
     if ((e.checkins || {})[n] || nowMin < due - EARLY) continue;
